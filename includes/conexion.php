@@ -1,19 +1,37 @@
 <?php
 class Database {
-    // Configuración PRINCIPAL conexión
-   private $host = "localhost";
-    private $user = "root";
-    private $pass = "";
-    private $dbname = "full_motos_parts";
-
+    // Configuración: los valores se cargan desde includes/config.php (no comiteado)
+    private $host;
+    private $user;
+    private $pass;
+    private $dbname;
 
     public $conn;
-    
+
     // Configuración alternativa (para el usuario dedicado)
-    private $alt_user = "fullmotos_user";
-    private $alt_pass = "Password123!";
+    private $alt_user;
+    private $alt_pass;
     
     public function __construct() {
+        // Cargar configuración desde includes/config.php si existe, sino usar example
+        $cfgPath = __DIR__ . '/config.php';
+        $examplePath = __DIR__ . '/config.example.php';
+
+        $cfg = [];
+        if (file_exists($cfgPath)) {
+            $cfg = include $cfgPath;
+        } elseif (file_exists($examplePath)) {
+            $cfg = include $examplePath;
+        }
+
+        // Asignar valores (con fallback seguros)
+        $this->host = isset($cfg['host']) ? $cfg['host'] : 'localhost';
+        $this->user = isset($cfg['user']) ? $cfg['user'] : 'root';
+        $this->pass = isset($cfg['pass']) ? $cfg['pass'] : '';
+        $this->dbname = isset($cfg['dbname']) ? $cfg['dbname'] : 'full_motos_parts';
+        $this->alt_user = isset($cfg['alt_user']) ? $cfg['alt_user'] : 'fullmotos_user';
+        $this->alt_pass = isset($cfg['alt_pass']) ? $cfg['alt_pass'] : '';
+
         $this->connect();
     }
     
@@ -22,14 +40,18 @@ class Database {
         $this->conn = new mysqli($this->host, $this->user, $this->pass, $this->dbname);
         
         // Si falla, intentar con la conexión ALTERNATIVA
-        if ($this->conn->connect_error) {
-            $this->conn = new mysqli($this->host, $this->alt_user, $this->alt_pass, $this->dbname);
-            
-            // Si también falla la alternativa, mostrar error
             if ($this->conn->connect_error) {
-                $this->showError($this->conn->connect_error);
-            } else {
-                error_log("Conexión establecida con usuario alternativo: " . $this->alt_user);
+                // intentar con usuario alternativo si está configurado
+                if (!empty($this->alt_user)) {
+                    $this->conn = new mysqli($this->host, $this->alt_user, $this->alt_pass, $this->dbname);
+                }
+
+                // Si sigue fallando, mostrar mensaje general sin exponer credenciales
+                if ($this->conn->connect_error) {
+                    $this->showError($this->conn->connect_error);
+                } else {
+                    error_log("Conexión establecida con usuario alternativo");
+                }
             }
         }
         
@@ -45,11 +67,7 @@ class Database {
                 <li>La base de datos 'full_motos_parts' exista</li>
                 <li>Las credenciales sean correctas</li>
             </ul>
-            <p><strong>Credenciales intentadas:</strong></p>
-            <ul>
-                <li>Usuario: <strong>root</strong> | Contraseña: <strong>Agudelo0108</strong></li>
-                <li>Usuario: <strong>fullmotos_user</strong> | Contraseña: <strong>Password123!</strong></li>
-            </ul>
+            <p>Por razones de seguridad, las credenciales exactas no se muestran en público.</p>
             <p><a href='install_completo.php' style='background: #667eea; color: white; padding: 10px 15px; text-decoration: none; border-radius: 5px;'>Ejecutar Instalador</a></p>
             <p><small>Detalle técnico: " . htmlspecialchars($error) . "</small></p>
         </div>");

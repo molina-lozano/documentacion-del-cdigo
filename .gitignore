@@ -1,0 +1,28 @@
+# Ignore local config file with DB credentials
+includes/config.php
+
+# Composer and vendor
+vendor/
+
+# Node
+node_modules/
+
+# IDE/editor folders
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and caches
+*.log
+*.cache
+
+# Database dumps
+*.sql
+database/*.sql
+
+# Temporary files
+*.tmp
+*.swp
